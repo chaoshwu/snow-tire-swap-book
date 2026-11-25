@@ -528,7 +528,10 @@
         </div>
         <div class="submit-row" id="submit-row">
           <p class="submit-note">Your contact details and address are only used to arrange this appointment.<br>联系方式和地址仅用于安排本次预约。</p>
-          <button class="submit-button" id="submit-button" type="submit">Book appointment / 确认预约 <span aria-hidden="true">→</span></button>
+          <button class="submit-button" id="submit-button" type="submit">
+            <span id="submit-button-label">Book appointment / 确认预约</span>
+            <span aria-hidden="true">→</span>
+          </button>
         </div>
         <p class="cancellation-note">Need to cancel your appointment? Please call or text <a href="tel:+16136149806">613-614-9806</a>.<br><span class="zh">如需取消预约，请致电或短信 <a href="tel:+16136149806">613-614-9806</a>。</span></p>
       </form>
@@ -575,6 +578,7 @@
     const nextMonthButton = document.querySelector("#next-month");
     const confirmation = document.querySelector("#confirmation");
     const submitButton = document.querySelector("#submit-button");
+    const submitButtonLabel = document.querySelector("#submit-button-label");
     const travelConfirmation = document.querySelector("#travel-confirmation");
     const travelConfirmationDistance = document.querySelector("#travel-confirmation-distance");
     const formError = document.querySelector("#form-error");
@@ -1234,8 +1238,8 @@
       bookingSubmitting = true;
       submitButton.disabled = true;
       form.inert = true;
-      formError.textContent = "Checking driving distance before booking… / 正在预约前核算驾车距离…";
-      formError.classList.add("visible");
+      formError.classList.remove("visible");
+      submitButtonLabel.textContent = "Checking distance… / 正在核算距离…";
       let focusTravelConfirmation = false;
       try {
       const addressAtSubmit = homeAddress.value.trim();
@@ -1452,6 +1456,7 @@
         form.inert = false;
         bookingSubmitting = false;
         submitButton.disabled = bookingConfirmed;
+        submitButtonLabel.textContent = "Book appointment / 确认预约";
         if (focusTravelConfirmation) travelConfirmation.focus();
       }
     });
