@@ -394,7 +394,7 @@
             <p class="cca-addon-label">Add-on / 附加</p>
             <div class="choice cca-addon-choice">
               <input id="battery-cca-test" name="batteryCcaTest" type="checkbox" disabled>
-              <label for="battery-cca-test"><span class="choice-text">Battery CCA test +$10/vehicle<span class="zh">电瓶 CCA 检测 每车 +$10</span></span></label>
+              <label for="battery-cca-test"><span class="choice-text">Battery CCA test — free<span class="zh">电瓶 CCA 检测 免费</span></span></label>
             </div>
           </div>
           <p class="combined-service-notice" id="combined-service-notice" role="status" aria-live="polite" hidden>Both services selected: Tire swap (on-rim) + oil change.<span class="zh">已选择两项服务：换胎（限带轮毂）+ 换机油。</span></p>
@@ -521,10 +521,9 @@
         <p class="form-error" id="form-error" role="alert"></p>
         <div class="confirmation" id="confirmation" role="status" aria-live="polite"></div>
         <div class="travel-confirmation" id="travel-confirmation" role="alert" tabindex="-1" hidden>
-          <h2>Travel fee confirmation / 请确认远程费</h2>
-          <p id="travel-confirmation-distance"></p>
-          <p><strong>Travel surcharge: +$10 / 远程费：+$10</strong></p>
-          <p>No booking has been made yet. Press the button below to accept the fee and book.<br>预约尚未提交。请点击下方按钮接受远程费并确认预约。</p>
+          <h2>Additional charges confirmation / 请确认额外费用</h2>
+          <div id="additional-charge-details"></div>
+          <p>No booking has been made yet. Press the button below to accept these charges and book.<br>预约尚未提交。请点击下方按钮接受上述费用并确认预约。</p>
         </div>
         <div class="submit-row" id="submit-row">
           <p class="submit-note">Your contact details and address are only used to arrange this appointment.<br>联系方式和地址仅用于安排本次预约。</p>
@@ -580,7 +579,7 @@
     const submitButton = document.querySelector("#submit-button");
     const submitButtonLabel = document.querySelector("#submit-button-label");
     const travelConfirmation = document.querySelector("#travel-confirmation");
-    const travelConfirmationDistance = document.querySelector("#travel-confirmation-distance");
+    const additionalChargeDetails = document.querySelector("#additional-charge-details");
     const formError = document.querySelector("#form-error");
     const homeAddress = document.querySelector("#home-address");
     const vehicleMakeSelect = document.querySelector("#vehicle-make");
@@ -616,7 +615,7 @@
       : null;
     let selectedDate = null;
     let bookingSubmitting = false;
-    let acknowledgedTravelAddress = "";
+    let acknowledgedCharges = "";
     let selectedTime = null;
     let timeRenderVersion = 0;
     let vehicleCount = 1;
@@ -850,6 +849,14 @@
       if (status === "unsupported") return "Pickup trucks and commercial vans are not serviced / 暂不提供皮卡及商业厢式车服务";
       return "";
     }
+
+    function resetChargeConfirmation() {
+      acknowledgedCharges = "";
+      travelConfirmation.hidden = true;
+    }
+
+    form.addEventListener("input", resetChargeConfirmation);
+    form.addEventListener("change", resetChargeConfirmation);
 
     function updateVehiclePriceNote(suffix = "") {
       const make = form.querySelector(`[name="makeChoice${suffix}"]`).value;
@@ -1240,7 +1247,7 @@
       form.inert = true;
       formError.classList.remove("visible");
       submitButtonLabel.textContent = "Checking distance… / 正在核算距离…";
-      let focusTravelConfirmation = false;
+      let focusChargeConfirmation = false;
       try {
       const addressAtSubmit = homeAddress.value.trim();
       clearTimeout(distanceTimer);
@@ -1263,12 +1270,36 @@
         formError.classList.add("visible");
         return;
       }
-      if (verifiedDistance > SURCHARGE_KM && acknowledgedTravelAddress !== addressAtSubmit) {
-        acknowledgedTravelAddress = addressAtSubmit;
+      const chargeDetails = [];
+      if (verifiedDistance > SURCHARGE_KM) {
+        chargeDetails.push(`Driving distance: ${formatDistanceKm(verifiedDistance)} km; travel surcharge: +$10 / 驾车距离：${formatDistanceKm(verifiedDistance)} 公里；远程费：+$10`);
+      }
+      vehicleSuffixes.forEach((suffix) => {
+        const status = vehicleSurchargeStatus(
+          form.querySelector(`[name="makeChoice${suffix}"]`).value,
+          form.querySelector(`[name="modelChoice${suffix}"]`).value
+        );
+        if (status === "surcharge" || status === "review") {
+          const label = vehicleSuffixes.length > 1 ? `Vehicle ${suffix || "1"} / 车辆 ${suffix || "1"}: ` : "";
+          chargeDetails.push(label + vehicleSurchargeMessage(status));
+        }
+      });
+      if (oilServiceOption.checked && oilMaterialsShopOption.checked) {
+        chargeDetails.push("Sourcing & pickup: +$20; oil and filter billed at receipt cost / 代购跑腿费：+$20；机油和滤芯按小票实报实销");
+      }
+      const chargeKey = JSON.stringify([addressAtSubmit, chargeDetails]);
+      if (chargeDetails.length && acknowledgedCharges !== chargeKey) {
+        acknowledgedCharges = chargeKey;
         formError.classList.remove("visible");
-        travelConfirmationDistance.textContent = `Driving distance: ${formatDistanceKm(verifiedDistance)} km / 驾车距离：${formatDistanceKm(verifiedDistance)} 公里`;
+        additionalChargeDetails.replaceChildren(...chargeDetails.map((detail) => {
+          const paragraph = document.createElement("p");
+          const text = document.createElement("strong");
+          text.textContent = detail;
+          paragraph.append(text);
+          return paragraph;
+        }));
         travelConfirmation.hidden = false;
-        focusTravelConfirmation = true;
+        focusChargeConfirmation = true;
         return;
       }
       if (!selectedDate || !selectedTime) {
@@ -1413,8 +1444,8 @@
         { label: "Selected / 已选择", value: serviceNames[0], translation: serviceNames[1] },
         ...(batteryCcaTest ? [{
           label: "Battery CCA test / 电瓶 CCA 检测",
-          value: `Battery CCA test: +$10/vehicle, +$${vehicle2 ? 20 : 10} total`,
-          translation: `电瓶 CCA 检测：每辆车 $10，共 $${vehicle2 ? 20 : 10}`
+          value: "Battery CCA test: free",
+          translation: "电瓶 CCA 检测：免费"
         }] : []),
         ...(hasOilService ? [
           { label: "Materials / 材料", value: oilMaterials === "shop" ? "Sourcing & pickup fee +$20; parts billed at receipt cost" : "Customer provided", translation: oilMaterials === "shop" ? "+$20 代购跑腿费；零件费用按小票实报实销" : "客户自备" }
@@ -1424,8 +1455,7 @@
         ...vehicleText.map((text, index) => ({ label: vehicle2 ? `Vehicle ${index + 1} / 车辆 ${index + 1}` : "Vehicle / 车辆", value: text })),
         ...vehiclePriceNotes.map(({ suffix, status }) => ({
           label: vehicle2 ? `Vehicle ${suffix || "1"} type / 车辆 ${suffix || "1"} 车型` : "Vehicle type / 车型",
-          value: status === "surcharge" ? "Larger SUV or minivan" : "Eligibility to be confirmed",
-          translation: status === "surcharge" ? "中大型 SUV 或 MPV" : "车辆是否符合服务条件需确认"
+          value: vehicleSurchargeMessage(status)
         })),
         ...(oilVin ? [{ label: "VIN", value: oilVin }] : [])
       ]);
@@ -1457,7 +1487,7 @@
         bookingSubmitting = false;
         submitButton.disabled = bookingConfirmed;
         submitButtonLabel.textContent = "Book appointment / 确认预约";
-        if (focusTravelConfirmation) travelConfirmation.focus();
+        if (focusChargeConfirmation) travelConfirmation.focus();
       }
     });
 
@@ -1590,8 +1620,7 @@
     function chooseSuggestion(i) {
       const it = acItems[i];
       if (!it) return;
-      acknowledgedTravelAddress = "";
-      travelConfirmation.hidden = true;
+      resetChargeConfirmation();
       homeAddress.value = it.text;
       selectedPlaceId = it.placeId;
       selectedText = it.text;
@@ -1664,8 +1693,7 @@
     });
 
     homeAddress.addEventListener("input", () => {
-      acknowledgedTravelAddress = "";
-      travelConfirmation.hidden = true;
+      resetChargeConfirmation();
       distanceRequestVersion++;
       checkedDistance = null;
       outOfRangeAddress = "";

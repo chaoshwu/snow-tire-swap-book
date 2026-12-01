@@ -49,6 +49,15 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => escapedCharacters[character]);
 }
 
+function formatDistanceKm(km: number): string {
+  const rounded = km.toFixed(1);
+  if (km > 10 && Number(rounded) <= 10) {
+    const precise = km.toFixed(2);
+    return Number(precise) > 10 ? precise : km.toFixed(3);
+  }
+  return rounded;
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") {
     return jsonResponse("Method not allowed.", 405);
@@ -149,13 +158,12 @@ Deno.serve(async (request: Request) => {
     label: "Travel fee",
     value: !Number.isFinite(distance) || distance < 0 || distance > 15
       ? "Distance not verified — travel fee requires confirmation"
-      : distance > 10 ? "+$10" : "No travel fee",
+      : `${formatDistanceKm(distance)} km — ${distance > 10 ? "+$10" : "No travel fee"}`,
   });
-  const ccaTestVehicleCount = appointment.vehicle_2_year ? 2 : 1;
   emailDetails.push({
     label: "Battery CCA test",
     value: appointment.battery_cca_test
-      ? `+$${ccaTestVehicleCount * 10} (${ccaTestVehicleCount} ${ccaTestVehicleCount === 1 ? "vehicle" : "vehicles"} × $10)`
+      ? "Selected — free"
       : "Not selected",
   });
   emailDetails.push({ label: "Fee details", value: "Based on the vehicle and address details submitted." });
