@@ -6,7 +6,7 @@ Create a Supabase project at https://supabase.com/dashboard and choose the regio
 
 ## 2. Create the database objects
 
-In the Supabase dashboard, open **SQL Editor**, create a query, paste the contents of `supabase/schema.sql`, and run it. If the earlier schema is already installed, run this updated SQL again; it keeps existing appointments and makes trim and email optional. The database accepts future appointments through December 31 of the current year. This creates a private appointments table, an archive marker, and RPC functions:
+In the Supabase dashboard, open **SQL Editor**, create a query, paste the contents of `supabase/schema.sql`, and run it. If the earlier schema is already installed, run this updated SQL again; it keeps existing appointments and makes trim and email optional. The base schema accepts future appointments through December 31 of the current year; apply the booking-window migration below to extend availability through March 31, 2027. This creates a private appointments table, an archive marker, and RPC functions:
 
 - `get_booked_slots` returns only occupied dates and times. It does not expose customer details.
 - `create_appointment` validates the schedule and inserts the booking. A unique database constraint prevents two bookings for the same slot.
@@ -45,6 +45,10 @@ The notification includes the per-vehicle surcharge, verified driving distance a
 ### Battery CCA test add-on
 
 For an existing project, run `supabase/migrations/20261119_battery_cca_addon.sql` after the fee-notification migration. Deploy the updated `smooth-api` Edge Function, then publish the updated booking page. The page uses `create_appointment_v6`; publish it only after the migration is installed. The optional CCA test is free, and the booking email shows whether it was selected. Older bookings default to not selected. The email reflects the current free price, including for previously created appointments whose notifications have not yet been sent.
+
+### Booking window through March 31, 2027
+
+After the battery CCA migration, run `supabase/migrations/20261211_booking_window.sql` in the SQL Editor before publishing the updated page. It closes December 19–20, 2026, extends bookings through March 31, 2027, and enforces both rules in the database. Existing appointments are not changed.
 
 ## 3. Connect the page
 

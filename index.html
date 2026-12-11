@@ -495,7 +495,6 @@
           <div class="date-grid" id="date-grid" role="group" aria-label="Available dates / 可预约日期"></div>
           <div class="availability-label"><span class="availability-dot" aria-hidden="true"></span><span id="selected-date-label">Available times / 可预约时段</span></div>
           <div class="time-grid" id="time-grid" role="group" aria-label="Available times / 可预约时间"></div>
-          <p class="section-note">Weekday appointments are paused; weekends only. / 工作日预约暂停，目前仅开放周末预约。<br>Appointments through Dec 31 / 预约开放至12月31日</p>
         </section>
 
         <div class="divider"></div>
@@ -666,18 +665,21 @@
         .some((hour) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour) >= minimumBookableTime);
     }
 
+    const lastBookableDate = new Date(2027, 2, 31);
+
     function getFirstBookableDate() {
       const date = new Date(today);
-      while (!hasBookableTime(date, serviceNow)) {
+      while (date <= lastBookableDate && !hasBookableTime(date, serviceNow)) {
         date.setDate(date.getDate() + 1);
       }
-      return date;
+      return date <= lastBookableDate ? date : null;
     }
 
     const firstBookableDate = getFirstBookableDate();
-    const lastBookableDate = new Date(today.getFullYear(), 11, 31);
-    const firstCalendarMonth = new Date(firstBookableDate.getFullYear(), firstBookableDate.getMonth(), 1);
-    const lastCalendarMonth = new Date(today.getFullYear(), 11, 1);
+    const lastCalendarMonth = new Date(2027, 2, 1);
+    const firstCalendarMonth = firstBookableDate
+      ? new Date(firstBookableDate.getFullYear(), firstBookableDate.getMonth(), 1)
+      : new Date(lastCalendarMonth);
     let visibleMonth = new Date(firstCalendarMonth);
 
     const weekdayNames = ["Sun / 周日", "Mon / 周一", "Tue / 周二", "Wed / 周三", "Thu / 周四", "Fri / 周五", "Sat / 周六"];
@@ -735,14 +737,14 @@
       Infiniti: ["Q30", "Q50", "Q60", "QX30", "QX50", "QX55", "QX60", "QX80"],
       Jaguar: ["E-PACE", "F-PACE", "F-TYPE", "I-PACE", "XE", "XF", "XJ"],
       Jeep: ["Cherokee", "Compass", "Gladiator", "Grand Cherokee", "Grand Cherokee 4xe", "Renegade", "Wrangler", "Wrangler 4xe"],
-      Kia: ["Carnival", "EV4", "EV5", "EV6", "EV9", "Forte", "K4", "K5", "Niro", "Seltos", "Sorento", "Soul", "Sportage", "Telluride"],
+      Kia: ["Carnival", "EV3", "EV4", "EV5", "EV6", "EV9", "Forte", "K4", "K5", "Niro", "Seltos", "Sorento", "Soul", "Sportage", "Telluride"],
       "Land Rover": ["Defender", "Discovery", "Discovery Sport", "Range Rover", "Range Rover Evoque", "Range Rover Sport", "Range Rover Velar"],
       Lexus: [...lexusStandardModels, ...lexusSurchargeModels, "CT", "ES", "GS", "GX", "HS", "IS", "LC", "LS", "LX", "NX", "RC", "RX", "RZ", "TX", "UX"],
       Lincoln: ["Aviator", "Continental", "Corsair", "MKC", "MKZ", "Nautilus", "Navigator"],
       Mazda: ["CX-3", "CX-30", "CX-5", "CX-50", "CX-7", "CX-70", "CX-9", "CX-90", "Mazda2", "Mazda3", "Mazda5", "Mazda6", "MX-5 Miata"],
       "Mercedes-Benz": [...mercedesStandardModels, ...mercedesSurchargeModels, "A-Class", "B-Class", "C-Class", "CLA", "CLE", "CLS", "E-Class", "EQA", "EQB", "EQE", "EQS", "G-Class", "GLA", "GLB", "GLC", "GLE", "GLS", "S-Class", "SL"],
       MINI: ["Aceman", "Clubman", "Cooper", "Cooper SE", "Countryman", "Convertible", "Hardtop 2 Door", "Hardtop 4 Door", "Paceman"],
-      Mitsubishi: ["Eclipse Cross", "Galant", "Mirage", "Outlander", "Outlander PHEV", "RVR"],
+      Mitsubishi: ["Eclipse Cross", "Eclipse Sportback", "Galant", "Mirage", "Outlander", "Outlander PHEV", "RVR"],
       Nissan: ["370Z", "Altima", "Armada", "Ariya", "Frontier", "GT-R", "Juke", "Kicks", "Leaf", "Maxima", "Murano", "Pathfinder", "Qashqai", "Rogue", "Sentra", "Titan", "Versa"],
       Porsche: ["718 Cayman", "718 Boxster", "911", "Cayenne", "Macan", "Panamera", "Taycan"],
       Ram: ["1500", "1500 Classic", "2500", "3500", "ProMaster"],
@@ -802,14 +804,14 @@
       Infiniti: ["Q30", "Q50", "Q60", "QX30", "QX50", "QX55"],
       Jaguar: ["E-PACE", "F-TYPE", "I-PACE", "XE", "XF", "XJ"],
       Jeep: ["Cherokee", "Compass", "Renegade"],
-      Kia: ["EV4", "EV5", "EV6", "Forte", "K4", "K5", "Niro", "Seltos", "Soul", "Sportage"],
+      Kia: ["EV3", "EV4", "EV5", "EV6", "Forte", "K4", "K5", "Niro", "Seltos", "Soul", "Sportage"],
       "Land Rover": ["Discovery Sport", "Range Rover Evoque"],
       Lexus: ["CT", "ES", "GS", "HS", "IS", "LC", "LS", "NX", "RC", "RZ", "UX", ...lexusStandardModels],
       Lincoln: ["Continental", "Corsair", "MKC", "MKZ"],
       Mazda: ["CX-3", "CX-30", "CX-5", "CX-50", "Mazda2", "Mazda3", "Mazda6", "MX-5 Miata"],
       "Mercedes-Benz": ["A-Class", "B-Class", "C-Class", "CLA", "CLE", "CLS", "E-Class", "EQA", "EQB", "GLA", "GLB", "GLC", "S-Class", "SL", ...mercedesStandardModels],
       MINI: ["Aceman", "Clubman", "Cooper", "Cooper SE", "Countryman", "Convertible", "Hardtop 2 Door", "Hardtop 4 Door", "Paceman"],
-      Mitsubishi: ["Eclipse Cross", "Galant", "Mirage", "Outlander", "Outlander PHEV", "RVR"],
+      Mitsubishi: ["Eclipse Cross", "Eclipse Sportback", "Galant", "Mirage", "Outlander", "Outlander PHEV", "RVR"],
       Nissan: ["370Z", "Altima", "Ariya", "GT-R", "Juke", "Kicks", "Leaf", "Maxima", "Qashqai", "Rogue", "Sentra", "Versa"],
       Porsche: ["718 Cayman", "718 Boxster", "911", "Macan", "Panamera", "Taycan"],
       Subaru: ["BRZ", "Crosstrek", "Forester", "Impreza", "Legacy", "Outback", "Solterra", "WRX"],
@@ -871,7 +873,7 @@
     function addYearOptions() {
       const currentYear = today.getFullYear();
       document.querySelectorAll("select[name^='year']").forEach((yearSelect) => {
-        for (let year = currentYear; year >= 2008; year -= 1) {
+        for (let year = currentYear + 1; year >= 2008; year -= 1) {
           const option = document.createElement("option");
           option.value = String(year);
           option.textContent = String(year);
@@ -1056,8 +1058,14 @@
       return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     }
 
+    const closedBookingDates = new Set(["2026-12-19", "2026-12-20"]);
+
+    function isClosedBookingDate(date) {
+      return closedBookingDates.has(formatDate(date));
+    }
+
     function isBookableDay(date) {
-      return date.getDay() === 0 || date.getDay() === 6;
+      return (date.getDay() === 0 || date.getDay() === 6) && !isClosedBookingDate(date);
     }
 
     function renderDates() {
@@ -1082,7 +1090,7 @@
         const date = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), dayOfMonth);
         const weekday = date.getDay();
         const isAvailableWeekday = isBookableDay(date);
-        const isWithinBookingWindow = date >= firstBookableDate && date <= lastBookableDate;
+        const isWithinBookingWindow = firstBookableDate !== null && date >= firstBookableDate && date <= lastBookableDate;
         const button = document.createElement("button");
         button.type = "button";
         button.className = "date-button";
@@ -1233,6 +1241,11 @@
       }
       if (!selectedDate || !selectedTime) {
         formError.textContent = "Select an available appointment date and time. / 请选择可预约日期和时间。";
+        formError.classList.add("visible");
+        return;
+      }
+      if (isClosedBookingDate(selectedDate)) {
+        formError.textContent = "Appointments are unavailable on Dec 19–20. Please choose another date. / 12月19日至20日暂停预约，请选择其他日期。";
         formError.classList.add("visible");
         return;
       }
